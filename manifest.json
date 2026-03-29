@@ -1,0 +1,16 @@
+{
+  "short_name": "GNSS Pro",
+  "name": "GNSS Pro Satellite Tracker",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1071/1071063.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "index.html",
+  "background_color": "#000000",
+  "display": "standalone",
+  "scope": "./",
+  "theme_color": "#0a84ff"
+}

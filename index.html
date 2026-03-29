@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>GNSS Pro</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1071/1071063.png">
+
+    <style>
+        :root { --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --accent: #007aff; --dim: #8e8e93; }
+        [data-theme="dark"] { --bg: #000000; --card: #1c1c1e; --text: #ffffff; --accent: #0a84ff; --dim: #8e8e93; }
+        body { font-family: -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-top: env(safe-area-inset-top); transition: 0.3s; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .header { width: 90%; padding: 20px 0; display: flex; justify-content: space-between; align-items: center; }
+        .card { background: var(--card); width: 90%; max-width: 350px; border-radius: 20px; padding: 20px; margin-bottom: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); box-sizing: border-box; }
+        .label { font-size: 0.7rem; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+        .val { font-size: 1.3rem; font-family: 'SF Mono', monospace; font-weight: 600; margin-top: 5px; }
+        .speed-box { text-align: center; padding: 40px 20px; }
+        .speed-val { font-size: 5rem; font-weight: 900; color: var(--accent); line-height: 1; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+        .status { display: flex; align-items: center; font-size: 0.9rem; font-weight: 500; }
+        .dot { height: 10px; width: 10px; border-radius: 50%; background: #34c759; margin-right: 8px; box-shadow: 0 0 8px #34c759; }
+        button { background: var(--accent); color: white; border: none; padding: 10px 18px; border-radius: 25px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="header">
+        <h2 style="margin:0; font-size: 1.5rem;">GNSS Tracker</h2>
+        <button onclick="toggleTheme()" id="tBtn">Modo Claro</button>
+    </div>
+
+    <div class="card speed-box">
+        <div class="label">Velocidad Actual</div>
+        <div class="speed-val" id="spd">0.0</div>
+        <div class="label" style="margin-top:10px">Kilómetros por hora</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Latitud (GMS)</div>
+        <div class="val" id="lat">Buscando...</div>
+        <div style="height:15px"></div>
+        <div class="label">Longitud (GMS)</div>
+        <div class="val" id="lon">Buscando...</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Estado de Constelaciones</div>
+        <div class="grid">
+            <div class="status"><span class="dot"></span> GPS</div>
+            <div class="status"><span class="dot"></span> GALILEO</div>
+            <div class="status"><span class="dot"></span> GLONASS</div>
+            <div id="acc" style="color:var(--accent); font-weight:bold; font-family: monospace;">Acc: --</div>
+        </div>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const b = document.body;
+            const isDark = b.getAttribute('data-theme') === 'dark';
+            b.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            document.getElementById('tBtn').innerText = isDark ? 'Modo Oscuro' : 'Modo Claro';
+        }
+
+        function toDMS(dec, t) {
+            const d = Math.floor(Math.abs(dec));
+            const m = Math.floor((Math.abs(dec) - d) * 60);
+            const s = ((Math.abs(dec) - d - m/60) * 3600).toFixed(2);
+            const dir = dec >= 0 ? (t === 'lat' ? 'N' : 'E') : (t === 'lat' ? 'S' : 'W');
+            return `${d}° ${m}' ${s}" ${dir}`;
+        }
+
+        navigator.geolocation.watchPosition(p => {
+            document.getElementById('lat').innerText = toDMS(p.coords.latitude, 'lat');
+            document.getElementById('lon').innerText = toDMS(p.coords.longitude, 'lon');
+            document.getElementById('spd').innerText = p.coords.speed && p.coords.speed > 0.5 ? (p.coords.speed * 3.6).toFixed(1) : "0.0";
+            document.getElementById('acc').innerText = `±${p.coords.accuracy.toFixed(1)}m`;
+        }, e => { 
+            console.error(e);
+            document.getElementById('lat').innerText = "Error GPS";
+        }, { enableHighAccuracy: true, maximumAge: 0 });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log("SW error", err));
+        }
+    </script>
+</body>
+</html>
